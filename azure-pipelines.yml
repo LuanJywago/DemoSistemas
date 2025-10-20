@@ -1,0 +1,60 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+- stage: Build_Test_Security
+  displayName: 'Estágio: Build, Teste e Segurança'
+  jobs:
+  - job: Run_Checks
+    displayName: 'Job: Rodar Verificações'
+    steps:
+    
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '3.10'
+      displayName: '1. Usar Python 3.10'
+
+    - script: |
+        pip install -r requirements.txt
+      displayName: '2. Instalar dependências (via pip)'
+
+   
+    - script: |
+        flake8 . --count --statistics
+      displayName: '3. (DevSecOps SAST) Rodar Linter "Flake8"'
+      continueOnError: false 
+
+
+    - script: |
+        pip-audit
+      displayName: '4. (DevSecOps SCA) Rodar Scanner de Vulnerabilidades "pip-audit"'
+      continueOnError: false 
+    
+    - script: |
+        pytest
+      displayName: '5. (Dev) Rodar Testes de Unidade "Pytest"'
+
+    - task: PublishBuildArtifacts@1
+      displayName: '6. Publicar Artefato (app + requirements)'
+      inputs:
+        PathtoPublish: '$(Build.SourcesDirectory)'
+        ArtifactName: 'WebApp'
+        publishLocation: 'Container'
+
+- stage: Deploy_Production
+  displayName: 'Estágio: Implantação (Produção)'
+  dependsOn: Build_Test_Security
+  condition: succeeded()
+  
+  jobs:
+  - job: Deploy
+    displayName: 'Job: Implantar no Azure App Service'
+    steps:
+    - script: echo 'Iniciando simulação de deploy...'
+      displayName: '1. Baixando artefato e conectando ao Azure (Simulado)'
+      
+    - script: echo 'Deploy da versão $(Build.BuildNumber) concluído com sucesso!'
+      displayName: '2. Aplicação implantada! (Simulado)'

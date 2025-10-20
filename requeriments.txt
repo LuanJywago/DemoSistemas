@@ -1,0 +1,10 @@
+# Dependências da Aplicação
+flask
+gunicorn
+
+# Dependências de Teste
+pytest
+
+# Dependências de Segurança (DevSecOps)
+flake8
+pip-audit
